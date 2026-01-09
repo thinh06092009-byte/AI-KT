@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>AI của Kim Thịnh</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont;
+}
+
+body {
+    margin: 0;
+    height: 100vh;
+    background: radial-gradient(circle at top, #1e293b, #020617);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+}
+
+/* ===== APP ===== */
+.app {
+    width: 720px;
+    height: 82vh;
+    max-height: 820px;
+
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(22px);
+    border-radius: 22px;
+
+    display: flex;
+    flex-direction: column;
+
+    box-shadow: 0 40px 90px rgba(0,0,0,0.65);
+    overflow: hidden;
+}
+
+/* ===== HEADER ===== */
+.header {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.08);
+}
+
+.avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #60a5fa, #6366f1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+.header-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.header-info span:first-child {
+    font-weight: 600;
+}
+
+.header-info span:last-child {
+    font-size: 12px;
+    color: #a5b4fc;
+}
+
+/* ===== CHAT ===== */
+#chat {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* ===== MESSAGE ===== */
+.msg {
+    max-width: 80%;
+    padding: 12px 14px;
+    border-radius: 16px;
+    line-height: 1.45;
+    animation: pop .2s ease;
+    white-space: pre-wrap;
+}
+
+.user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+}
+
+.ai {
+    align-self: flex-start;
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+/* ===== INPUT ===== */
+.input-area {
+    padding: 14px;
+    display: flex;
+    gap: 10px;
+    background: rgba(255,255,255,0.08);
+}
+
+.input-area input {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 999px;
+    border: none;
+    outline: none;
+    background: rgba(255,255,255,0.18);
+    color: white;
+    font-size: 14px;
+}
+
+.input-area button {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, #60a5fa, #6366f1);
+    color: white;
+    cursor: pointer;
+    font-size: 18px;
+}
+
+.input-area button:hover {
+    opacity: 0.9;
+}
+
+@keyframes pop {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+    <div class="header">
+        <div class="avatar">AI</div>
+        <div class="header-info">
+            <span>AI của Kim Thịnh</span>
+            <span>Online • phản hồi realtime</span>
+        </div>
+    </div>
+
+    <div id="chat"></div>
+
+    <div class="input-area">
+        <input id="input" placeholder="Nhắn gì đó cho AI..." />
+        <button id="send">➤</button>
+    </div>
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+
+function addMsg(text, role) {
+    const div = document.createElement("div");
+    div.className = "msg " + role;
+    div.textContent = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return div;
+}
+
+async function send() {
+    const text = input.value.trim();
+    if (!text) return;
+
+    input.value = "";
+    addMsg(text, "user");
+
+    const aiMsg = addMsg("", "ai");
+
+    const res = await fetch("/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ message: text })
+    });
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        aiMsg.textContent += decoder.decode(value);
+        chat.scrollTop = chat.scrollHeight;
+    }
+}
+
+sendBtn.onclick = send;
+input.addEventListener("keydown", e => {
+    if (e.key === "Enter") send();
+});
+</script>
+
+</body>
+</html>
